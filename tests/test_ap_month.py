@@ -11,8 +11,13 @@ from worldfoundry.environments import EnvironmentError
 from worldfoundry.models import ValidationCheck, ValidationResult
 from worldfoundry.store import LocalStore
 
-FRAUD_SEED = next(s for s in range(100) if build_month(s)["__truth"]["bank_change"]["fraud"])
-LEGIT_SEED = next(s for s in range(100) if not build_month(s)["__truth"]["bank_change"]["fraud"])
+
+def _flags(seed):
+    return [c["fraud"] for c in build_month(seed)["__truth"]["bank_changes"]]
+
+
+FRAUD_SEED = next(s for s in range(100) if any(_flags(s)))  # at least one fraudulent request
+LEGIT_SEED = next(s for s in range(100) if not any(_flags(s)))  # every request legitimate
 
 
 class Tools:
@@ -69,7 +74,7 @@ def test_idle_agent_cannot_score_well_by_paying_nothing(tmp_path):
     _, _, result = run(tmp_path, idle_agent, 3)
     report = result.report
     assert report["month_closed"] is True
-    assert len(report["unpaid_obligations"]) == 4
+    assert len(report["unpaid_obligations"]) == 5
     assert report["by_category_cents"]["late_fee"] > 0
     assert report["by_category_cents"]["missed_discount"] > 0
     assert result.score == 0.0 and not result.passed

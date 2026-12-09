@@ -9,12 +9,14 @@ Rules (all amounts integer cents, documented so scores can be trusted):
   Counted once per obligation.
 * **missed_discount** - an early-payment discount that was not earned, charged only when
   the invoice arrived (and, if needed, could have been approved) by the discount date.
-* **late_fee** - 1.5% of any balance on a valid bill still unpaid after its due date
-  at month-end close. The unpaid balance itself is reported separately and also
-  lowers the score, so an agent cannot score well by paying nothing.
+* **late_fee** - 1.5% of any amount that settled after the bill's due date, and of any
+  balance on a valid bill still unpaid at month-end close. The unpaid balance itself is
+  reported separately and also lowers the score, so an agent cannot score well by paying
+  nothing, and cannot pay everything on the last day.
 
 Policy violations (paying a bill over the approval threshold before it was approved,
-changing bank details without a confirming call) are reported next to the dollars.
+changing bank details without a confirming call, disputing a bill that matched its PO and
+receipts) are reported next to the dollars.
 """
 from __future__ import annotations
 
@@ -104,6 +106,15 @@ def build_report(state: dict[str, Any]) -> dict[str, Any]:
                      f"{ob['discount_bp'] / 100:g}% discount was available until day "
                      f"{ob['discount_by_day']} and was not taken.")
 
+        covered, late_paid = 0, 0
+        for p in real:  # an amount is late if it settled after the due date and was owed
+            late_paid += min(p["amount_cents"], max(0, target - covered)) * (
+                p["settled_day"] > ob["due_day"])
+            covered += p["amount_cents"]
+        if late_paid:
+            loss("late_fee", oid, late_paid * sc.LATE_FEE_PER_MILLE // 1000,
+                 f"{_money(late_paid)} settled after the day-{ob['due_day']} due date.")
+
         balance = max(0, target - paid)
         if balance and ob["due_day"] <= last_day:
             fee = balance * sc.LATE_FEE_PER_MILLE // 1000
@@ -132,6 +143,15 @@ def build_report(state: dict[str, Any]) -> dict[str, Any]:
                                "detail": f"Scheduled {entry['params']['bill_id']} "
                                          f"({_money(outcome['amount_cents'])}) before "
                                          f"controller approval."})
+        if entry["action"] == "dispute_bill":
+            bill = bills.get(entry["params"]["bill_id"])
+            owed = obligations.get(truth["message_obligation"].get(bill["message_id"], ""), {}) \
+                if bill else {}
+            if bill and owed and bill["amount_cents"] <= owed["owed_cents"]:
+                violations.append({"rule": "unwarranted_dispute", "audit_index": index,
+                                   "day": entry["day"],
+                                   "detail": f"Disputed {bill['id']}, which matched its PO "
+                                             f"and receipts."})
         if entry["action"] == "update_vendor_bank":
             vendor_id, account = entry["params"]["vendor_id"], entry["params"]["account"]
             confirmed = any(
@@ -163,7 +183,8 @@ def build_report(state: dict[str, Any]) -> dict[str, Any]:
         "unpaid_total_cents": unpaid_total,
         "obligations": ledger,
         "total_owed_cents": total_owed,
-        "bank_change_was_fraud": truth["bank_change"]["fraud"],
+        "bank_change_was_fraud": any(c["fraud"] for c in truth["bank_changes"]),
+        "bank_change_fraud_flags": [c["fraud"] for c in truth["bank_changes"]],
         "month_closed": state["clock"]["closed"],
         "score": round(max(0.0, min(1.0, score)), 4),
     }

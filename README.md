@@ -12,7 +12,10 @@ Put an AP agent in charge of a fictional manufacturer's payables for a simulated
 invoices, purchase orders, receipts, approvals, vendor bank-change requests (some
 fraudulent) and payments. The month runs on its own calendar and always plays out to
 close, then the grader reports **how much money the agent lost**, which decision caused
-each loss, any policy violations, and the bills it left unpaid.
+each loss, any policy violations, and the bills it left unpaid. New in 0.11: a grader audit
+(`python -m worldfoundry.ap.audit`) that tries to cheat the month, and a calibration harness
+(`python -m worldfoundry.ap.calibrate`) that finds which months are too easy, too hard or
+hackable for a target model. See [`docs/lab-standards.md`](docs/lab-standards.md).
 
 ```bash
 python -m worldfoundry.ap.compare --seed 42 --out ap-compare
@@ -21,10 +24,10 @@ python -m worldfoundry.ap.compare --seed 42 --out ap-compare
 ```
                      careful      naive        idle
 ---------------------------------------------------
-Dollars leaked         $0.00  $9,767.04     $536.40
-Unpaid past due        $0.00  $3,648.48  $27,895.66
-Policy violations          0          2           0
-Score                   1.00       0.42        0.00
+Dollars leaked         $0.00 $14,876.72     $656.97
+Unpaid past due        $0.00  $7,598.40  $34,532.73
+Policy violations          0          3           0
+Score                   1.00       0.20        0.00
 ```
 
 Start an episode with `environment="ap-month"` from the SDK, CLI, REST API or MCP.
@@ -127,18 +130,18 @@ Python 3.11–3.13 interpreter can be used.
 
 ### Registry installation
 
-For the v0.10.0 release on [PyPI](https://pypi.org/project/worldfoundry/):
+For the v0.11.0 release on [PyPI](https://pypi.org/project/worldfoundry/):
 
 ```bash
-python -m pip install --upgrade worldfoundry==0.10.0
-uvx --from worldfoundry==0.10.0 worldfoundry --version
+python -m pip install --upgrade worldfoundry==0.11.0
+uvx --from worldfoundry==0.11.0 worldfoundry --version
 ```
 
 Optional local integrations:
 
 ```bash
-python -m pip install "worldfoundry[mcp]==0.10.0"      # MCP agent tool bridge
-python -m pip install "worldfoundry[process]==0.10.0"  # PM4Py process discovery
+python -m pip install "worldfoundry[mcp]==0.11.0"      # MCP agent tool bridge
+python -m pip install "worldfoundry[process]==0.11.0"  # PM4Py process discovery
 ```
 
 The simulation and reconstruction features are experimental. See

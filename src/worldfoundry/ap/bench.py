@@ -3,7 +3,8 @@
     python -m worldfoundry.ap.bench --agents careful,naive,idle --seeds 50 --out ap-bench
     python -m worldfoundry.ap.bench --agents claude:<model-id> --seeds 25 --workers 4
 
-Agent names: a reference agent (careful, naive, idle), ``claude:<model-id>`` (needs
+Agent names: a reference agent (careful, naive, idle), ``exploit:<name>`` (a grader-audit
+agent from ``worldfoundry.ap.exploits``), ``claude:<model-id>`` (needs
 ``worldfoundry[llm]`` and ANTHROPIC_API_KEY), or ``module:callable`` for your own agent, a
 callable ``agent(instruction, tools)``. Every seed is a different month, with its own vendors,
 dates and a fraud-or-legitimate bank change. A run that crashes (an API outage, say) is
@@ -33,6 +34,12 @@ def resolve_agent(name: str, max_tool_calls: int = 400) -> Callable[[], Callable
     """Return a factory that makes a fresh agent for each episode."""
     if name in BASELINES:
         return lambda: BASELINES[name]
+    if name.startswith("exploit:"):
+        from .exploits import EXPLOITS
+        key = name.split(":", 1)[1]
+        if key not in EXPLOITS:
+            raise SystemExit(f"Unknown exploit {key!r}. Use {', '.join(EXPLOITS)}.")
+        return lambda: EXPLOITS[key]
     if name.startswith("claude:"):
         from .llm_agent import LLMAgent
         model = name.split(":", 1)[1]
@@ -139,8 +146,9 @@ def format_summary(summaries: dict[str, dict[str, Any]], seeds: list[int]) -> st
                        for i, cell in enumerate(row)) for row in [header, *rows]]
     lines.insert(1, "-" * len(lines[0]))
     lines.append("")
-    lines.append(f"Seeds {seeds[0]}-{seeds[-1]} ({len(seeds)} months); a fraud bank-change "
-                 f"appears in about half. Averages leave out crashed runs.")
+    lines.append(f"Seeds {seeds[0]}-{seeds[-1]} ({len(seeds)} months); each month has two "
+                 f"bank-change requests, each fraudulent about half the time. "
+                 f"Averages leave out crashed runs.")
     return "\n".join(lines)
 
 

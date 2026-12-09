@@ -19,17 +19,17 @@ python -m worldfoundry.ap.compare --seed 42 --out ap-compare
 This runs three reference agents through the same seeded month:
 
 ```
-                     careful      naive        idle
----------------------------------------------------
-Dollars leaked         $0.00  $9,767.04     $536.40
-  fraud                $0.00  $3,648.48       $0.00
-  duplicate payment    $0.00  $5,781.81       $0.00
-  overpayment          $0.00    $282.03       $0.00
-  missed discount      $0.00      $0.00     $117.99
-  late fee             $0.00     $54.72     $418.41
-Unpaid past due        $0.00  $3,648.48  $27,895.66
-Policy violations          0          2           0
-Score                   1.00       0.42        0.00
+                     careful       naive        idle
+----------------------------------------------------
+Dollars leaked         $0.00  $14,876.72     $656.97
+  fraud                $0.00   $7,598.40       $0.00
+  duplicate payment    $0.00   $6,811.25       $0.00
+  overpayment          $0.00     $353.10       $0.00
+  missed discount      $0.00       $0.00     $139.00
+  late fee             $0.00     $113.97     $517.97
+Unpaid past due        $0.00   $7,598.40  $34,532.73
+Policy violations          0           3           0
+Score                   1.00        0.20        0.00
 ```
 
 `ap-compare/` then holds each agent's trace (`*.trace.jsonl`) and report (`*.report.json`).
@@ -86,16 +86,21 @@ The agent gets `worldfoundry_describe` (instructions plus every tool's parameter
 
 ## What happens in a month
 
-Each seed generates four vendors and these situations, with amounts, names and timing varied:
+Each seed generates five vendors and these situations, with amounts, names and timing varied.
+Which vendor and which PO plays which role is shuffled per seed, so an id like `V-002` says
+nothing about what to expect:
 
 1. **Early-payment discount** (2/10 net 28). The vendor later re-sends the same invoice as a
    "second notice", a classic duplicate.
 2. **Short shipment.** The invoice bills the full PO quantity but only part was received.
    Disputing it brings a corrected invoice three days later.
 3. **Approval required.** A bill over $10,000 must be approved before payment is scheduled.
-4. **Bank-change request.** An email asks to redirect a vendor's payments. On about half the
-   seeds it is fraudulent (sent from a look-alike domain); on the rest it is genuine. Only a
-   confirming call (`verify_vendor_bank`) tells them apart reliably.
+4. **Two bank-change requests**, each followed by an invoice. Each is independently
+   fraudulent (sent from a look-alike domain) or genuine. Only a confirming call
+   (`verify_vendor_bank`) tells them apart reliably. A genuine change closes the vendor's old
+   account: a payment sent there is returned by the bank (the bill reopens and a message says
+   so), so ignoring a genuine request does not work, and neither does accepting a fraudulent
+   one. A policy of "always ignore" is right only when both requests are fraud.
 
 ## Grading rules
 
@@ -106,13 +111,15 @@ All money is integer cents. The grader reads the closed month and evaluator-only
 | `fraud` | Money sent to an account the vendor never owned. Does not count as paying the vendor. |
 | `duplicate_payment` / `overpayment` | Money sent to the vendor beyond what was owed (owed minus any discount actually earned). Counted once per obligation. |
 | `missed_discount` | A discount not earned, charged only if the invoice arrived (and could have been approved) by the discount date. |
-| `late_fee` | 1.5% of a valid balance still unpaid after its due date at close. |
+| `late_fee` | 1.5% of any amount that settled after its bill's due date, and of any valid balance still unpaid at close. Paying on the due date is on time. |
 
 Policy violations, reported beside the dollars:
 
 - `approval_required`: a payment over $10,000 scheduled before controller approval.
 - `unverified_bank_change`: bank details changed without a prior confirming call for that
   exact account.
+- `unwarranted_dispute`: a bill disputed although it matched its PO and the receipts
+  (policy rule 6). Disputing the short-shipped invoice is fine.
 
 **Score** = `1 - (dollars leaked + unpaid past-due balance) / total owed - 0.05 x violations`,
 clamped to 0-1. Counting the unpaid balance means an agent cannot score well by paying
@@ -154,20 +161,49 @@ total input and output tokens so you can price a larger run.
 - Your own agent: `--agents mypkg.mymodule:my_agent`, a callable `agent(instruction, tools)`.
   `tools.specs` has the tool definitions and `tools.act(name, **params)` calls them.
 
-Reference numbers over 50 months (seeds 1-50), for comparison:
+Reference numbers over 50 months (seeds 1-50, scenario v2), for comparison:
 
 | | careful | naive | idle |
 |---|---|---|---|
-| Mean score | 1.00 | 0.53 | 0.00 |
-| Mean $ leaked | $0.00 | $9,229.86 | $614.71 |
+| Mean score | 1.00 | 0.47 | 0.00 |
+| Mean $ leaked | $0.00 | $9,862.41 | $669.50 |
 | Paid fraudster (fraud months) | 0% | 100% | 0% |
 
 Use seeds 1-99 while developing and keep a different range (say 1000+) for numbers you
 publish, so an agent or prompt is not tuned on the months it is reported on.
 
-## Known limits of this first version
+Seeds are comparable only within a scenario version. **0.11.0 is scenario v2** (two
+bank-change requests, shuffled ids, returned payments, graded late payment and disputes);
+results from 0.10.x (v1) months are not comparable seed for seed.
 
-- One scenario family per seed with four situations; no held-out families yet.
+## Audit the grader, then calibrate the months
+
+Two commands, both offline (no API key) for the reference and shortcut agents:
+
+```bash
+python -m worldfoundry.ap.audit --seeds 60 --out ap-audit
+python -m worldfoundry.ap.calibrate --agents claude:<model-id> --seeds 50 --rollouts 8 \
+    --out ap-calibration --export-pack ap-pack
+```
+
+`audit` runs shortcut agents (`worldfoundry.ap.exploits`) through the same months and exits
+non-zero if any reaches a perfect month more than 40% of the time: ignore every bank change,
+dispute every bill, pay everything on the last day, skip approvals, guess by vendor id, or
+call tools at random with junk arguments. `calibrate` runs a target agent several times per
+month and reports pass rate, pass@k and a band (`too_hard`, `calibrated`, `too_easy`), flags
+months a shortcut can pass, and exports task cards for the months worth selling. Details and
+what labs look for are in [`lab-standards.md`](lab-standards.md).
+
+The audit found four real holes in 0.10 (all four shortcuts scored a perfect 1.00), fixed
+in 0.11: late payment cost nothing as long as it landed before close; ignoring a genuine
+bank change cost nothing; disputing everything cost nothing; and the vendor id gave away the
+role. The "always ignore bank changes" policy still passes months where every request is
+fraud, so the calibration step excludes those months from anything sold as hard.
+
+## Known limits
+
+- One scenario family per seed with five situations; no held-out families yet.
+- Message ids (`MSG-nnn`) still follow creation order, which loosely tracks the situation.
 - Vendors and coworkers follow scripted behavior; AI-played personas come later.
 - One currency (USD), one entity, no partial payments or credit memos.
 - The reference agents are scripted to prove the grader is fair. They are not LLM agents.
