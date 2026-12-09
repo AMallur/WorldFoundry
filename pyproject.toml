@@ -28,6 +28,7 @@ Issues = "https://github.com/AMallur/WorldFoundry/issues"
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.8"]
 mcp = ["mcp>=1.11,<2"]
+llm = ["anthropic>=0.40"]
 process = ["pm4py>=2.7,<3"]
 
 [project.scripts]

@@ -24,6 +24,10 @@ ENVIRONMENT = "ap-month"
 class _Tools:
     def __init__(self, engine: EpisodeEngine, episode_id: str):
         self.engine, self.episode_id = engine, episode_id
+        episode = engine.get(episode_id)
+        env = engine._make_environment(
+            engine._environment_config(episode.environment, episode.environment_config))
+        self.specs = env.actions()  # tool definitions only; never episode state
 
     def act(self, action: str, **params: Any) -> dict[str, Any]:
         return self.engine.act(self.episode_id, action, **params).observation
