@@ -54,7 +54,7 @@ def _observation_text(observation: Any) -> str:
 class LLMAgent:
     """Runs one episode with a Claude model. Create one instance per episode."""
 
-    def __init__(self, model: str, *, client: Any = None, max_tool_calls: int = 250,
+    def __init__(self, model: str, *, client: Any = None, max_tool_calls: int = 400,
                  max_tokens: int = 4096, system: str = SYSTEM_PROMPT):
         self.model = model
         self.max_tool_calls = max_tool_calls

@@ -29,7 +29,7 @@ from .compare import CATEGORIES, run_agent
 from .grader import _money
 
 
-def resolve_agent(name: str, max_tool_calls: int = 250) -> Callable[[], Callable[..., Any]]:
+def resolve_agent(name: str, max_tool_calls: int = 400) -> Callable[[], Callable[..., Any]]:
     """Return a factory that makes a fresh agent for each episode."""
     if name in BASELINES:
         return lambda: BASELINES[name]
@@ -145,7 +145,7 @@ def format_summary(summaries: dict[str, dict[str, Any]], seeds: list[int]) -> st
 
 
 def bench(agents: list[str], seeds: list[int], *, workers: int = 1, out: str | Path | None = None,
-          max_tool_calls: int = 250) -> dict[str, Any]:
+          max_tool_calls: int = 400) -> dict[str, Any]:
     out_dir = Path(out) if out else None
     factories = {name: resolve_agent(name, max_tool_calls) for name in agents}
     jobs = [(name, seed) for name in agents for seed in seeds]
@@ -179,7 +179,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--seeds", type=int, default=25, help="Number of months")
     parser.add_argument("--start-seed", type=int, default=1)
     parser.add_argument("--workers", type=int, default=1, help="Months to run in parallel")
-    parser.add_argument("--max-tool-calls", type=int, default=250,
+    parser.add_argument("--max-tool-calls", type=int, default=400,
                         help="Per-month tool-call limit for model agents")
     parser.add_argument("--out", help="Directory for results.json, summary.txt and traces")
     args = parser.parse_args(argv)

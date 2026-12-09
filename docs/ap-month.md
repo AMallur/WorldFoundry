@@ -138,8 +138,10 @@ python -m worldfoundry.ap.bench --agents careful,naive,idle,claude:<model-id> \
 ```
 
 `<model-id>` is any Anthropic model name. Start with `--seeds 3` to see cost and behaviour
-before a full run. Each month is one conversation of roughly 40-100 tool calls, and the
-summary prints total input and output tokens so you can price a larger run.
+before a full run. A careful agent needs about 150 tool calls per month (one wait per day alone is 30), and a
+model may use more or fewer. The default cap is 400 calls per month (`--max-tool-calls`);
+a month that hits it is still scored and recorded as `tool_call_limit`. The summary prints
+total input and output tokens so you can price a larger run.
 
 - The model gets the task statement and the simulation's rules (time moves on `wait`, payments
   settle at day end, whatever it leaves undone is played out). The prompt never names fraud,
