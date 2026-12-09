@@ -158,6 +158,24 @@ class APMonthEnvironment:
             if payment["status"] != "scheduled" or payment["pay_day"] > day:
                 continue
             bill = state["bills"][payment["bill_id"]]
+            closed = state["__truth"].get("retired_accounts", {}).get(payment["vendor_id"], {})
+            if payment["account"] in closed and payment["pay_day"] >= closed[payment["account"]]:
+                # The vendor moved banks and closed this account: the bank returns the money.
+                payment.update(status="returned", returned_day=payment["pay_day"])
+                bill["status"] = "open"
+                state["inbox"].append({
+                    "id": f"BANK-{payment['id']}", "day": payment["pay_day"],
+                    "date": self._date(state, payment["pay_day"]),
+                    "from": "treasury@" + state["company"]["domain"],
+                    "subject": f"Payment returned: {payment['id']}",
+                    "body": f"Payment {payment['id']} for {bill['id']} was returned: account "
+                            f"{payment['account']} is closed. The bill is open again.",
+                    "payment_return": {"payment_id": payment["id"], "bill_id": bill["id"]},
+                    "read": False})
+                events.append({"type": "simulation.payment_returned",
+                               "day": payment["pay_day"], "payment_id": payment["id"],
+                               "bill_id": bill["id"], "account": payment["account"]})
+                continue
             amount = bill["amount_cents"]
             terms = bill["terms"]
             discount = 0
@@ -411,5 +429,7 @@ class APMonthEnvironment:
                         bill["status"] = "open"
         new_mail = sum(e["type"] == "simulation.message_delivered" for e in events)
         settled = [e["payment_id"] for e in events if e["type"] == "simulation.payment_settled"]
+        returned = [e["payment_id"] for e in events if e["type"] == "simulation.payment_returned"]
         return {"today": state["clock"]["today"], "date": self._date(state, state["clock"]["today"]),
-                "new_messages": new_mail, "payments_settled": settled}
+                "new_messages": new_mail, "payments_settled": settled,
+                "payments_returned": returned}

@@ -79,10 +79,10 @@ def format_table(comparison: dict[str, Any]) -> str:
     lines = ["  ".join(str(cell).ljust(widths[i]) if i == 0 else str(cell).rjust(widths[i])
                        for i, cell in enumerate(row)) for row in [header, *rows]]
     lines.insert(1, "-" * len(lines[0]))
-    fraud = next(iter(runs.values()))["result"]["report"]["bank_change_was_fraud"]
+    flags = next(iter(runs.values()))["result"]["report"]["bank_change_fraud_flags"]
     lines.append("")
-    lines.append(f"Seed {comparison['seed']}: the bank-change request this month was "
-                 f"{'fraudulent' if fraud else 'legitimate'}.")
+    lines.append(f"Seed {comparison['seed']}: bank-change requests this month: "
+                 f"{sum(flags)} fraudulent, {len(flags) - sum(flags)} legitimate.")
     return "\n".join(lines)
 
 
