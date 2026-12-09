@@ -12,6 +12,13 @@ from typing import Any, Protocol, runtime_checkable
 
 from .environments import EnvironmentError, SupportDeskEnvironment
 
+
+def _ap_month(settings: dict[str, Any]) -> Any:
+    from .ap import APMonthEnvironment  # imported lazily to keep startup light
+
+    return APMonthEnvironment(settings)
+
+
 _NAME = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 
 
@@ -43,9 +50,11 @@ class TemplateRegistry:
     def __init__(self) -> None:
         self._providers: dict[str, Callable[[dict[str, Any]], EnvironmentPlugin]] = {
             "support-desk": lambda settings: SupportDeskEnvironment(),
+            "ap-month": _ap_month,
         }
         self._descriptions: dict[str, str] = {
             "support-desk": SupportDeskEnvironment.description,
+            "ap-month": "Simulated accounts-payable month graded in dollars lost.",
         }
 
     def register(self, name: str,

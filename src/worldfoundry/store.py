@@ -21,7 +21,7 @@ class LocalStore:
         self.episodes_dir.mkdir(parents=True, exist_ok=True)
         path = self.episodes_dir / f"{episode.id}.json"
         temp = path.with_suffix(".tmp")
-        temp.write_text(json.dumps(episode.to_dict(include_trace=True), indent=2) + "\n", encoding="utf-8")
+        temp.write_text(json.dumps(episode.to_dict(include_trace=True, include_private=True), indent=2) + "\n", encoding="utf-8")
         temp.replace(path)
 
     def load(self, episode_id: str) -> Episode:
@@ -36,6 +36,7 @@ class LocalStore:
                 raw["passed"],
                 raw["score"],
                 tuple(ValidationCheck(**check) for check in raw["checks"]),
+                raw.get("report"),
             )
         return Episode(
             id=data["id"],

@@ -12,6 +12,19 @@ from typing import Any
 from ..client import WorldFoundry
 
 
+def describe_episode(client: WorldFoundry, episode_id: str) -> dict[str, Any]:
+    """What an agent needs to start: instructions and typed action specs.
+
+    Only the public task description is returned, never the episode state,
+    so evaluator-side ground truth cannot reach the agent through MCP.
+    """
+    episode = client.get(episode_id)
+    env = client._make_environment(  # same-package engine access
+        client._environment_config(episode.environment, episode.environment_config))
+    return {"instruction": episode.instruction, "status": episode.status,
+            "actions": [spec.to_dict() for spec in env.actions()]}
+
+
 def create_server(client: WorldFoundry, episode_id: str) -> Any:
     """Return a FastMCP stdio server bound to a single persistent episode."""
     try:
@@ -25,6 +38,11 @@ def create_server(client: WorldFoundry, episode_id: str) -> Any:
     def worldfoundry_actions() -> list[str]:
         """List the available actions in the current simulation."""
         return client.available_actions(episode_id)
+
+    @server.tool()
+    def worldfoundry_describe() -> dict[str, Any]:
+        """Task instructions plus every action's description and parameter schema."""
+        return describe_episode(client, episode_id)
 
     @server.tool()
     def worldfoundry_action(action: str,

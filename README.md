@@ -6,6 +6,30 @@
 
 The demo uses the WorldFoundry Python SDK. It compares **scripted behaviors** for clarity; it does not execute an LLM or retrain agent weights. To connect your own agent or build an environment, follow the SDK instructions below.
 
+## New: AP Month, a simulated accounts-payable month graded in dollars
+
+Put an AP agent in charge of a fictional manufacturer's payables for a simulated month:
+invoices, purchase orders, receipts, approvals, vendor bank-change requests (some
+fraudulent) and payments. The month runs on its own calendar and always plays out to
+close, then the grader reports **how much money the agent lost**, which decision caused
+each loss, any policy violations, and the bills it left unpaid.
+
+```bash
+python -m worldfoundry.ap.compare --seed 42 --out ap-compare
+```
+
+```
+                     careful      naive        idle
+---------------------------------------------------
+Dollars leaked         $0.00  $9,767.04     $536.40
+Unpaid past due        $0.00  $3,648.48  $27,895.66
+Policy violations          0          2           0
+Score                   1.00       0.42        0.00
+```
+
+Start an episode with `environment="ap-month"` from the SDK, CLI, REST API or MCP.
+Tools, scenarios and the exact grading rules are in [`docs/ap-month.md`](docs/ap-month.md).
+
 **Training infrastructure for AI agents.**
 
 WorldFoundry gives developers programmable environments where agents can practice real-world
@@ -38,7 +62,9 @@ for tested local examples and exact limitations.
 - JSON-configured environments that do not require writing a Python class.
 - Parameterized scenario generators, editable configurations, and isolated episode snapshots.
 - User-owned read-only connector snapshots and Python agent adapters.
-- Persistent, stateful episodes in a simulated support desk.
+- Persistent, stateful episodes in a simulated support desk and a simulated AP month (`ap-month`).
+- Environment-run simulated calendars that play out to close on submit, and dollar-denominated reports next to pass/fail checks.
+- Evaluator-only state (`__`-prefixed keys) that agents and APIs never see.
 - Declared action schemas and validation before actions mutate state.
 - Deterministic task grading with per-check results and a numeric score.
 - Complete traces for starts, successful actions, failed actions, and submissions.

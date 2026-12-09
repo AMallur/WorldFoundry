@@ -114,7 +114,7 @@ class EpisodeEngine:
             "instruction": instruction,
         })
         # Fail before storing an episode if the custom configuration is not JSON.
-        json.dumps(episode.to_dict(include_trace=True), allow_nan=False)
+        json.dumps(episode.to_dict(include_trace=True, include_private=True), allow_nan=False)
         self.store.save(episode)
         return episode
 
@@ -198,6 +198,24 @@ class EpisodeEngine:
         env = self._make_environment(
             self._environment_config(episode.environment, episode.environment_config)
         )
+        finalize = getattr(env, "finalize", None)
+        if callable(finalize):
+            # Environments with their own clock (e.g. a simulated month) play out
+            # the remaining time here, so an agent that stops early still faces
+            # every consequence of its decisions before grading.
+            final_state = copy.deepcopy(episode.state)
+            closing_events = finalize(final_state) or []
+            json.dumps(final_state, allow_nan=False)
+            episode.state = final_state
+            stamp = _now()
+            for event in closing_events:
+                episode.trace.append({
+                    **event,
+                    "event_id": f"evt_{uuid.uuid4().hex}",
+                    "sequence": len(episode.trace),
+                    "timestamp": stamp,
+                    "episode_id": episode.id,
+                })
         checks = episode.scenario.get("checks")
         result = score_checks(episode.state, checks) if checks is not None else (
             env.validate(episode.state)
