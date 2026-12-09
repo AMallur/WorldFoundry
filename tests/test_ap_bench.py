@@ -135,6 +135,15 @@ def test_tool_call_limit_stops_the_agent_and_still_scores_the_month():
     assert "score" in row
 
 
+def test_no_extra_request_after_the_last_permitted_tool_call():
+    turns = [([tool_use(f"c{i}", "get_calendar")], "tool_use") for i in range(4)]
+    client = ScriptedClient(turns)
+    row = bench_mod.run_one(
+        "exact", lambda: LLMAgent("m", client=client, max_tool_calls=3), 1, None)
+    assert len(client.calls) == 3 and row["stats"]["turns"] == 3
+    assert row["stats"]["stopped"] == "tool_call_limit" and "error" not in row
+
+
 def test_agent_never_sees_hidden_state_in_its_first_request():
     client = ScriptedClient([([text("nothing to do")], "end_turn")])
     bench_mod.run_one("peek", lambda: LLMAgent("m", client=client), 9, None)

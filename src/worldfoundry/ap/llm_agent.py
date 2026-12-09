@@ -122,3 +122,7 @@ class LLMAgent:
                     results.append({"type": "tool_result", "tool_use_id": call.id,
                                     "content": f"Error: {exc}", "is_error": True})
             messages.append({"role": "user", "content": results})
+            if self.stats["tool_calls"] >= self.max_tool_calls:
+                # Budget spent: stop now rather than pay for a response we would discard.
+                self.stats["stopped"] = "tool_call_limit"
+                return
