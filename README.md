@@ -127,18 +127,18 @@ Python 3.11–3.13 interpreter can be used.
 
 ### Registry installation
 
-For the v0.9.0 release on [PyPI](https://pypi.org/project/worldfoundry/):
+For the v0.10.0 release on [PyPI](https://pypi.org/project/worldfoundry/):
 
 ```bash
-python -m pip install --upgrade worldfoundry==0.9.0
-uvx --from worldfoundry==0.9.0 worldfoundry --version
+python -m pip install --upgrade worldfoundry==0.10.0
+uvx --from worldfoundry==0.10.0 worldfoundry --version
 ```
 
 Optional local integrations:
 
 ```bash
-python -m pip install "worldfoundry[mcp]==0.9.0"      # MCP agent tool bridge
-python -m pip install "worldfoundry[process]==0.9.0"  # PM4Py process discovery
+python -m pip install "worldfoundry[mcp]==0.10.0"      # MCP agent tool bridge
+python -m pip install "worldfoundry[process]==0.10.0"  # PM4Py process discovery
 ```
 
 The simulation and reconstruction features are experimental. See
