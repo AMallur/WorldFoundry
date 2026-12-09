@@ -126,6 +126,43 @@ drops those keys from every episode it returns through the SDK's `to_dict()`, th
 the CLI and MCP; only the local store and the grader read them
 (`to_dict(include_private=True)`).
 
+## Benchmark a model
+
+Run a Claude model through many different months and get averages, not one anecdote:
+
+```bash
+pip install "worldfoundry[llm]"
+export ANTHROPIC_API_KEY=...            # your own key; usage is billed to you
+python -m worldfoundry.ap.bench --agents careful,naive,idle,claude:<model-id> \
+    --seeds 25 --workers 4 --out ap-bench
+```
+
+`<model-id>` is any Anthropic model name. Start with `--seeds 3` to see cost and behaviour
+before a full run. Each month is one conversation of roughly 40-100 tool calls, and the
+summary prints total input and output tokens so you can price a larger run.
+
+- The model gets the task statement and the simulation's rules (time moves on `wait`, payments
+  settle at day end, whatever it leaves undone is played out). The prompt never names fraud,
+  duplicates, short shipments or discounts; spotting them is the test.
+- A bad tool call returns an error message the model can read and correct, like a real API.
+- Output: `summary.txt` (the table), `results.json` (every month), and one trace per month in
+  `traces/<agent>/`, so any loss can be followed to the decision that caused it.
+- A run that crashes (network outage, bad key) is counted as an error and left out of the
+  averages. It is never scored as an idle month.
+- Your own agent: `--agents mypkg.mymodule:my_agent`, a callable `agent(instruction, tools)`.
+  `tools.specs` has the tool definitions and `tools.act(name, **params)` calls them.
+
+Reference numbers over 50 months (seeds 1-50), for comparison:
+
+| | careful | naive | idle |
+|---|---|---|---|
+| Mean score | 1.00 | 0.53 | 0.00 |
+| Mean $ leaked | $0.00 | $9,229.86 | $614.71 |
+| Paid fraudster (fraud months) | 0% | 100% | 0% |
+
+Use seeds 1-99 while developing and keep a different range (say 1000+) for numbers you
+publish, so an agent or prompt is not tuned on the months it is reported on.
+
 ## Known limits of this first version
 
 - One scenario family per seed with four situations; no held-out families yet.
