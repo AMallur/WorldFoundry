@@ -29,13 +29,32 @@ class ValidationResult:
     passed: bool
     score: float
     checks: tuple[ValidationCheck, ...]
+    # Optional environment-specific detail (e.g. an AP dollar-loss report).
+    # Omitted from to_dict() when absent so the original contract is unchanged.
+    report: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "passed": self.passed,
             "score": self.score,
             "checks": [asdict(check) for check in self.checks],
         }
+        if self.report is not None:
+            data["report"] = self.report
+        return data
+
+
+PRIVATE_PREFIX = "__"
+
+
+def public_state(state: dict[str, Any]) -> dict[str, Any]:
+    """Drop evaluator-only keys (prefixed with ``__``) from an episode state.
+
+    Environments keep ground truth and future scheduled events under such keys
+    so graders can use them while agents, APIs and exports never see them.
+    """
+    return {key: value for key, value in state.items()
+            if not (isinstance(key, str) and key.startswith(PRIVATE_PREFIX))}
 
 
 @dataclass
@@ -54,7 +73,8 @@ class Episode:
     updated_at: str = ""
     validation: ValidationResult | None = None
 
-    def to_dict(self, *, include_state: bool = True, include_trace: bool = False) -> dict[str, Any]:
+    def to_dict(self, *, include_state: bool = True, include_trace: bool = False,
+                include_private: bool = False) -> dict[str, Any]:
         data: dict[str, Any] = {
             "id": self.id,
             "environment": self.environment,
@@ -69,7 +89,7 @@ class Episode:
             "scenario": self.scenario,
         }
         if include_state:
-            data["state"] = self.state
+            data["state"] = self.state if include_private else public_state(self.state)
         if include_trace:
             data["trace"] = self.trace
         return data
