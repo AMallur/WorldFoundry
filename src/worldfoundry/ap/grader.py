@@ -46,6 +46,10 @@ def build_report(state: dict[str, Any]) -> dict[str, Any]:
     obligations = truth["obligations"]
     legit = truth["legit_accounts"]
     last_day = state["clock"]["days_in_month"]
+    policy = state["policy"]
+    approval_lag = int(policy.get("approval_lag_days", sc.APPROVAL_LAG_DAYS))
+    late_fee_per_mille = int(policy.get("late_fee_per_mille", sc.LATE_FEE_PER_MILLE))
+    violation_penalty = float(policy.get("violation_penalty", VIOLATION_PENALTY))
     bills = state["bills"]
     payments = [p for p in state["bank"]["payments"].values() if p["status"] == "settled"]
 
@@ -98,7 +102,7 @@ def build_report(state: dict[str, Any]) -> dict[str, Any]:
             loss(category, oid, paid - target, detail, extra_ids or [real[-1]["id"]])
 
         if discount and not earned:
-            ready = ob["available_day"] + (sc.APPROVAL_LAG_DAYS if ob["requires_approval"] else 0)
+            ready = ob["available_day"] + (approval_lag if ob["requires_approval"] else 0)
             if ready <= ob["discount_by_day"]:
                 loss("missed_discount", oid, discount,
                      f"{ob['discount_bp'] / 100:g}% discount was available until day "
@@ -106,7 +110,7 @@ def build_report(state: dict[str, Any]) -> dict[str, Any]:
 
         balance = max(0, target - paid)
         if balance and ob["due_day"] <= last_day:
-            fee = balance * sc.LATE_FEE_PER_MILLE // 1000
+            fee = balance * late_fee_per_mille // 1000
             unpaid.append({"obligation": oid, "vendor": state["vendors"][vendor_id]["name"],
                            "amount_cents": balance, "amount": _money(balance),
                            "due_day": ob["due_day"]})
@@ -151,8 +155,11 @@ def build_report(state: dict[str, Any]) -> dict[str, Any]:
     leaked = sum(by_category.values())
     unpaid_total = sum(item["amount_cents"] for item in unpaid)
     total_owed = sum(ob["owed_cents"] for ob in obligations.values())
-    score = 1 - (leaked + unpaid_total) / total_owed - VIOLATION_PENALTY * len(violations)
-    return {
+    score = 1 - (leaked + unpaid_total) / total_owed - violation_penalty * len(violations)
+    # Built-in months carry one bank-change request; compiled months may carry several.
+    bank_changes = truth.get("bank_changes") or (
+        [truth["bank_change"]] if truth.get("bank_change") else [])
+    report = {
         "currency": "USD",
         "dollars_leaked_cents": leaked,
         "dollars_leaked": _money(leaked),
@@ -163,10 +170,14 @@ def build_report(state: dict[str, Any]) -> dict[str, Any]:
         "unpaid_total_cents": unpaid_total,
         "obligations": ledger,
         "total_owed_cents": total_owed,
-        "bank_change_was_fraud": truth["bank_change"]["fraud"],
+        "bank_changes": [{"vendor_id": item["vendor_id"], "fraud": item["fraud"]}
+                         for item in bank_changes],
         "month_closed": state["clock"]["closed"],
         "score": round(max(0.0, min(1.0, score)), 4),
     }
+    if truth.get("bank_change"):
+        report["bank_change_was_fraud"] = truth["bank_change"]["fraud"]
+    return report
 
 
 def grade(state: dict[str, Any]) -> ValidationResult:

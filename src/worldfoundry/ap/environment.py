@@ -72,7 +72,28 @@ class APMonthEnvironment:
 
     def __init__(self, settings: dict[str, Any] | None = None):
         settings = settings or {}
-        self.company_name = str(settings.get("company_name", sc.DEFAULT_COMPANY))
+        # Compiled months (from real records, see worldfoundry.records) replace the
+        # built-in seeded generator. ``months`` holds initial states inline; ``bundle``
+        # names a local environment bundle directory whose manifest and hashes are
+        # verified before any month is used. The seed picks a month.
+        self._months: list[dict[str, Any]] | None = None
+        if settings.get("months") is not None and settings.get("bundle") is not None:
+            raise EnvironmentError("Give either 'months' or 'bundle', not both")
+        if settings.get("months") is not None:
+            months = settings["months"]
+            if not isinstance(months, list) or not months:
+                raise EnvironmentError("'months' must be a non-empty list of month states")
+            self._months = months
+        elif settings.get("bundle") is not None:
+            from ..records.bundle import load_bundle  # local import keeps startup light
+
+            split = str(settings.get("split", "train"))
+            self._months = load_bundle(str(settings["bundle"])).months(split)
+            if not self._months:
+                raise EnvironmentError(f"Bundle split '{split}' has no months")
+        default_name = (self._months[0]["company"]["name"] if self._months
+                        else sc.DEFAULT_COMPANY)
+        self.company_name = str(settings.get("company_name", default_name))
         self.instruction = (
             f"You run accounts payable for {self.company_name} (a fictional company) for one "
             f"month. Process the AP inbox, follow the AP policy from get_calendar, pay what the "
@@ -83,7 +104,10 @@ class APMonthEnvironment:
     # -- WorldFoundry plugin contract -------------------------------------------------
 
     def initial_state(self, seed: int) -> dict[str, Any]:
-        state = sc.build_month(seed, self.company_name)
+        if self._months is not None:
+            state = deepcopy(self._months[seed % len(self._months)])
+        else:
+            state = sc.build_month(seed, self.company_name)
         self._deliver(state, state["clock"]["today"], events=[])
         return state
 
@@ -294,7 +318,8 @@ class APMonthEnvironment:
                                 "subject": f"Dispute: invoice {bill['invoice_number']}",
                                 "body": reason})
         response = state["__truth"]["dispute_responses"].pop(bill["invoice_number"], None)
-        reply_day = today + sc.DISPUTE_REPLY_DAYS
+        reply_day = today + int(state["policy"].get("dispute_reply_days",
+                                                    sc.DISPUTE_REPLY_DAYS))
         if response:
             corrected = deepcopy(response["corrected"])
             corrected["day"] = reply_day
@@ -333,7 +358,8 @@ class APMonthEnvironment:
             return {"bill_id": bill_id, "approval_required": False, "approved": True}
         if bill.get("approval_requested_day") is None:
             bill["approval_requested_day"] = state["clock"]["today"]
-            state["__schedule"].append({"day": state["clock"]["today"] + sc.APPROVAL_LAG_DAYS,
+            lag = int(state["policy"].get("approval_lag_days", sc.APPROVAL_LAG_DAYS))
+            state["__schedule"].append({"day": state["clock"]["today"] + lag,
                                         "kind": "approval", "bill_id": bill_id})
             state["__schedule"].sort(key=lambda item: item["day"])
         return {"bill_id": bill_id, "approval_required": True, "approved": bill["approved"],
