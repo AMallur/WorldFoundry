@@ -1,0 +1,30 @@
+{
+  "amount_unit": "dollars",
+  "date_format": "%m/%d/%Y",
+  "entities": {
+    "vendors": {"file": "vendor_master.csv",
+                "columns": {"vendor_id": "LIFNR", "name": "NAME1", "email": "SMTP_ADDR",
+                            "phone": "TELF1", "bank_account": "BANKN"}},
+    "purchase_order_lines": {"file": "po_lines.csv",
+                             "columns": {"po_id": "EBELN", "vendor_id": "LIFNR", "sku": "MATNR",
+                                         "qty": "MENGE", "unit_price": "NETPR"}},
+    "receipt_lines": {"file": "goods_receipts.csv",
+                      "columns": {"po_id": "EBELN", "received_date": "BUDAT", "sku": "MATNR",
+                                  "qty": "MENGE"}},
+    "invoice_lines": {"file": "ap_invoices.csv",
+                      "columns": {"invoice_number": "XBLNR", "vendor_id": "LIFNR",
+                                  "po_id": "EBELN", "invoice_date": "BLDAT",
+                                  "due_date": "FAEDT", "sku": "MATNR", "qty": "MENGE",
+                                  "unit_price": "UNIT_PRICE", "discount_pct": "SKONTO_PCT",
+                                  "discount_days": "SKONTO_DAYS", "sender_email": "SENDER",
+                                  "replaces": "REPLACES"}},
+    "payments": {"file": "payments.csv",
+                 "columns": {"payment_id": "AUGBL", "vendor_id": "LIFNR",
+                             "invoice_number": "XBLNR", "paid_date": "AUGDT",
+                             "amount": "DMBTR", "account": "BANKN"}},
+    "bank_changes": {"file": "bank_changes.csv",
+                     "columns": {"request_id": "REQ_ID", "vendor_id": "LIFNR",
+                                 "requested_date": "REQ_DATE", "sender_email": "SENDER",
+                                 "new_account": "NEW_BANKN", "outcome": "OUTCOME"}}
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "tenant_id": "sample-manufacturer",
+  "company_name": "Fictional Manufacturing Co",
+  "company_domain": "fictional-mfg.example",
+  "mode": "private",
+  "deid_key_env": "WF_DEID_KEY",
+  "month_days": 30,
+  "replay_windows": 2,
+  "synthetic_months": 8,
+  "max_invoices_per_month": 25,
+  "min_family_counts": {"duplicate": 1, "short_shipment": 1, "price_variance": 1,
+                        "bank_change_fraud": 1, "bank_change_legit": 0,
+                        "early_pay_discount": 1},
+  "splits": {"train": 0.7, "eval": 0.2, "holdout": 0.1},
+  "retention_days": 365,
+  "exclusive_license": false,
+  "third_party_use_allowed": false,
+  "policy": {"approval_threshold_cents": 1000000, "approval_lag_days": 2,
+             "dispute_reply_days": 3, "late_fee_per_mille": 15, "violation_penalty": 0.05}
+}

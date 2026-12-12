@@ -1,0 +1,7 @@
+# OpenEnv manifest (same fields as the environments in github.com/meta-pytorch/OpenEnv/envs).
+spec_version: 1
+name: worldfoundry_ap_month
+type: space
+runtime: fastapi
+app: worldfoundry.integrations.openenv_env:app
+port: 8000

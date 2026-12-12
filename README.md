@@ -46,6 +46,17 @@ Build agents anywhere. Train and test them in WorldFoundry.
 > available. The Homebrew formula is not published.
 
 
+## New: build environments from real enterprise records
+
+`python -m worldfoundry.records build` turns a client's AP exports (vendor master, POs,
+receipts, invoices, payments, bank-change requests) into de-identified, dollar-graded AP
+Month environments: replayed real months, augmented months and synthetic "twin" months
+fitted to the client's own rates. Every month must pass solvability, discrimination,
+determinism, leakage and reward-hacking gates before it ships in a hashed, versioned,
+expiring bundle that serves over the SDK, MCP, Gymnasium or OpenEnv. See
+[`docs/records-to-environments.md`](docs/records-to-environments.md) and
+[`docs/environment-lifecycle.md`](docs/environment-lifecycle.md).
+
 ## Experimental reality reconstruction (local SDK)
 
 The `reality` environment supports reviewed business rules, atomic multi-record state

@@ -32,13 +32,17 @@ def careful_agent(instruction: str, tools: Any) -> None:
     calendar = tools.act("get_calendar")
     threshold = calendar["policy"]["approval_threshold_cents"]
     last_day = calendar["days_in_month"]
+    replaced: set[tuple[str, str]] = set()  # (vendor, invoice number) superseded by a correction
     while True:
         today = tools.act("get_calendar")["today"]
         for message in tools.act("read_inbox", unread_only=True)["messages"]:
             invoice = message.get("invoice")
             if invoice:
                 bills = tools.act("list_bills", vendor_id=invoice["vendor_id"])["bills"]
+                if (invoice["vendor_id"], invoice["invoice_number"]) in replaced:
+                    continue  # a late copy of an invoice the vendor already corrected
                 if invoice.get("replaces"):
+                    replaced.add((invoice["vendor_id"], invoice["replaces"]))
                     for bill in bills:
                         if (bill["invoice_number"] == invoice["replaces"]
                                 and bill["status"] in ("open", "disputed")):
