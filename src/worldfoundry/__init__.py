@@ -14,6 +14,7 @@ from .reality import (
     verify_reference_cases,
 )
 from .snapshots import SnapshotEnvironment
+from .training import SupabaseTraining, TrainingEnvironment
 
 __all__ = [
     "ActionSpec",
@@ -25,7 +26,9 @@ __all__ = [
     "ReferenceCase",
     "SnapshotEnvironment",
     "StepResult",
+    "SupabaseTraining",
     "TemplateRegistry",
+    "TrainingEnvironment",
     "ValidationCheck",
     "ValidationResult",
     "WorldFoundry",
@@ -38,4 +41,4 @@ __all__ = [
     "propose_actions",
     "verify_reference_cases",
 ]
-__version__ = "0.10.0"
+__version__ = "0.11.0"

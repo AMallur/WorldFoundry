@@ -67,7 +67,8 @@ class TemplateRegistry:
         if isinstance(factory, EnvironmentPlugin) and not isinstance(factory, type):
             # The caller owns the instance and must keep execution state in
             # the episode's state dict, not on this shared plugin object.
-            provider = lambda settings: factory
+            def provider(_settings: dict[str, Any]) -> EnvironmentPlugin:
+                return factory
         elif callable(factory):
             provider = factory
         else:

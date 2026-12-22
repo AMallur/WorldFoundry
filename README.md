@@ -1,10 +1,14 @@
 # WorldFoundry
 
-## Try WorldFoundry in your browser — one click
+## Try WorldFoundry Training Studio
 
-**[Run the live simulation demo](https://worldfoundry-demo.vercel.app/)** — no login, API key, Python installation, or setup. One click runs two scripted support-agent workflows against the same simulated production outage and shows validation results and action traces.
+[Open Training Studio](https://worldfoundry-demo.vercel.app/) to try a service incident,
+an order fulfillment decision or an invoice review. Each episode reports state changes,
+costs, rewards and a trace of the decision that produced each consequence.
 
-The demo uses the WorldFoundry Python SDK. It compares **scripted behaviors** for clarity; it does not execute an LLM or retrain agent weights. To connect your own agent or build an environment, follow the SDK instructions below.
+Sign in to create a project, snapshot selected business records from Supabase and publish
+a private training experience. The SDK adds `SupabaseTraining` and `TrainingEnvironment`
+for customer-controlled agent and RL loops. See the [Training Studio guide](docs/training-studio.md).
 
 ## New: AP Month, a simulated accounts-payable month graded in dollars
 
@@ -127,18 +131,18 @@ Python 3.11–3.13 interpreter can be used.
 
 ### Registry installation
 
-For the v0.10.0 release on [PyPI](https://pypi.org/project/worldfoundry/):
+For the v0.11.0 release on [PyPI](https://pypi.org/project/worldfoundry/):
 
 ```bash
-python -m pip install --upgrade worldfoundry==0.10.0
-uvx --from worldfoundry==0.10.0 worldfoundry --version
+python -m pip install --upgrade worldfoundry==0.11.0
+uvx --from worldfoundry==0.11.0 worldfoundry --version
 ```
 
 Optional local integrations:
 
 ```bash
-python -m pip install "worldfoundry[mcp]==0.10.0"      # MCP agent tool bridge
-python -m pip install "worldfoundry[process]==0.10.0"  # PM4Py process discovery
+python -m pip install "worldfoundry[mcp]==0.11.0"      # MCP agent tool bridge
+python -m pip install "worldfoundry[process]==0.11.0"  # PM4Py process discovery
 ```
 
 The simulation and reconstruction features are experimental. See

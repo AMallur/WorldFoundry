@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Training Studio · WorldFoundry</title>
+  <meta name="description" content="Turn business records into stateful agent training experiences.">
+  <link rel="stylesheet" href="/studio.css">
+  <script type="module" src="/studio.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="WorldFoundry home"><span class="mark" aria-hidden="true">W</span> WorldFoundry</a>
+    <nav aria-label="Main">
+      <button type="button" id="demo-nav" aria-current="page">Simulator</button>
+      <button type="button" id="studio-nav">Workspace</button>
+      <a href="https://github.com/AMallur/WorldFoundry">SDK ↗</a>
+    </nav>
+  </header>
+  <main>
+    <div class="intro">
+      <p class="eyebrow">WORLD FOUNDRY TRAINING STUDIO</p>
+      <h1>Test decisions.<br><em>See the consequences.</em></h1>
+      <p>Turn business records into simulated work. Give an agent a decision, then track what changes, what it costs, and whether it met the goal.</p>
+    </div>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <section id="workspace" hidden>
+      <div id="auth" class="panel auth">
+        <h2>Open your workspace</h2>
+        <p>Sign in to save business records and run private training experiences in WorldFoundry Supabase.</p>
+        <form id="auth-form" class="form-grid">
+          <label>Email<input id="email" type="email" autocomplete="email" required></label>
+          <label>Password<input id="password" type="password" minlength="6" autocomplete="current-password" required></label>
+          <div class="controls"><button class="primary" type="submit">Sign in</button><button type="submit" id="signup">Create account</button></div>
+        </form>
+      </div>
+      <div id="studio" hidden>
+        <div class="workspace-header">
+          <div><h2>Your workspace</h2><p id="account"></p></div>
+          <button type="button" id="signout">Sign out</button>
+        </div>
+        <div class="panel project">
+          <label>Project<select id="project"></select></label>
+          <form id="new-project"><label for="project-name">New project</label><div class="inline"><input id="project-name" placeholder="Operations lab" maxlength="120" required><button type="submit">Create</button></div></form>
+        </div>
+        <div id="authoring" class="work-grid" hidden>
+          <form id="dataset-form" class="panel">
+            <h2>Business records</h2>
+            <p>Save an immutable snapshot with one record per case. Import from a Supabase table available to your signed-in account, or supply JSON.</p>
+            <label>Dataset name<input id="dataset-name" maxlength="120" required></label>
+            <details>
+              <summary>Import a Supabase table</summary>
+              <div class="fields">
+                <label>Table<input id="source-table" placeholder="orders"></label>
+                <label>Case ID column<input id="source-id" value="id"></label>
+                <label>Columns to snapshot<input id="source-columns" placeholder="status, priority, amount"></label>
+                <button type="button" id="read-table">Read selected columns</button>
+              </div>
+            </details>
+            <label>Records JSON<textarea id="records" rows="10" spellcheck="false" required></textarea></label>
+            <button class="primary" type="submit">Save snapshot</button>
+          </form>
+          <form id="publish-form" class="panel">
+            <h2>Training experience</h2>
+            <p>Map what the agent sees, allowed decisions, timed events, and how the outcome is scored.</p>
+            <label>Snapshot<select id="dataset" required></select></label>
+            <label>Experience name<input id="experience-name" maxlength="120" required></label>
+            <label>Rules JSON<textarea id="definition" rows="10" spellcheck="false" required></textarea></label>
+            <button class="primary" type="submit">Publish experience</button>
+          </form>
+        </div>
+        <div id="run-controls" class="panel project" hidden>
+          <label>Published experience<select id="experience"></select></label>
+          <label>Case<select id="private-case"></select></label>
+          <button type="button" id="start-private">Start episode</button>
+          <label>Recent runs<select id="recent-runs"></select></label>
+          <button type="button" id="open-trace">Open trace</button>
+        </div>
+      </div>
+    </section>
+    <section id="demo-controls">
+      <div id="templates" class="templates" aria-label="Simulation templates"></div>
+      <div class="demo-controls">
+        <label>Business record<select id="demo-case"></select></label>
+        <button type="button" id="copy-sample">Use this template</button>
+      </div>
+    </section>
+    <section id="runner" class="run-layout" hidden aria-labelledby="episode-title">
+      <div class="panel">
+        <div class="section-head"><div><p class="eyebrow" id="run-kind"></p><h2 id="episode-title">Episode</h2></div><span id="status" class="status"></span></div>
+        <p id="instruction" class="instruction"></p>
+        <h3>Current state</h3><dl id="observation" class="observation"></dl>
+        <h3>Available decisions</h3><div id="actions" class="controls"></div>
+      </div>
+      <div class="panel">
+        <div class="section-head"><h2>Decision trace</h2><button type="button" id="restart">Restart</button></div>
+        <dl class="metrics"><div><dt>Reward</dt><dd id="reward">0</dd></div><div><dt>Simulated cost</dt><dd id="cost">$0.00</dd></div><div><dt>Decisions</dt><dd id="steps">0</dd></div></dl>
+        <ol id="trace" class="trace"></ol>
+      </div>
+    </section>
+  </main>
+  <footer><span>WorldFoundry</span><a href="https://github.com/AMallur/WorldFoundry/blob/main/docs/training-studio.md">Training documentation ↗</a></footer>
+</body>
+</html>
